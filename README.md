@@ -265,7 +265,7 @@ Aspiring Software Engineer | Java Backend Developer
 
 Interested in building secure, scalable backend applications using Java and Spring Boot.
 
-- GitHub: https://github.com/aachal-vaishnav
+- GitHub: https://github.com/aachal-vaishnav/
 - LinkedIn: https://www.linkedin.com/in/aachal1/
 
 ---
