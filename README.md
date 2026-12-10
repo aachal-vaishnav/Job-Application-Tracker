@@ -232,7 +232,6 @@ The project includes testing support with:
 - JUnit 5
 - Mockito
 - Spring Security Test
-- MockMvc
 
 ---
 
