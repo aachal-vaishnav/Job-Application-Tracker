@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Tracker</title>
+<style>
+:root{--bg:#f7f7f4;--surface:#fff;--ink:#1d2327;--mute:#69737a;--line:#e3e5e1;--accent:#0f6e6a;--accent-ink:#fff;--warn:#b4521a;--warn-bg:#fdf0e7;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14191b;--surface:#1c2326;--ink:#e8ecec;--mute:#93a0a5;--line:#2c373b;--accent:#4fc1b8;--accent-ink:#0b1415;--warn:#f0a36b;--warn-bg:#2b2018;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 22px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pipeline{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--surface);margin-bottom:8px}
+.pipeline div{display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;overflow:hidden;white-space:nowrap;color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:22px;color:var(--mute);font-size:13px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--c)}
+.due{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:10px 14px;margin-bottom:18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+.bar input{flex:1 1 220px;width:auto}.bar select{width:auto}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--mute)}
+td select{padding:4px 6px;width:auto}
+.late{color:var(--warn);font-weight:600}
+.empty{padding:36px;text-align:center;color:var(--mute)}
+.act button{padding:4px 9px;font-size:13px;margin-right:4px}
+.pager{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:22px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 14px;font-size:19px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.auth{max-width:380px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:26px}
+.auth .field{margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin:14px 0 18px}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.err{color:var(--warn);min-height:1.4em;margin:6px 0}
+[hidden]{display:none!important}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="auth" class="auth" hidden>
+  <h1>Job Tracker</h1>
+  <p class="sub">Your applications, follow-ups and referrals in one private place.</p>
+  <div class="tabs">
+    <button type="button" id="tab-login" class="on">Log in</button>
+    <button type="button" id="tab-register">Create account</button>
+  </div>
+  <form id="auth-form">
+    <div class="field" id="name-field" hidden><label for="a-name">Name</label><input id="a-name" autocomplete="name"></div>
+    <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="a-pass">Password (min 8 characters)</label><input id="a-pass" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="auth-err" role="alert"></div>
+    <button class="primary" type="submit" id="auth-submit" style="width:100%">Log in</button>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <div class="top">
+    <div><h1>Job Tracker</h1><p class="sub" id="who"></p></div>
+    <button type="button" id="logout">Log out</button>
+  </div>
+  <div id="pipeline" class="pipeline" aria-label="Applications by stage"></div>
+  <div id="legend" class="legend"></div>
+  <div id="due"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search company, role, location, contact" aria-label="Search">
+    <select id="fs" aria-label="Filter by status"></select>
+    <button class="primary" id="add">Add application</button>
+    <button type="button" id="export">Export CSV</button>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Company and role</th><th>Source</th><th>Status</th><th>Applied</th><th>Follow up</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden>Nothing here yet. Add your first application.</div>
+  </div>
+  <div class="pager"><button id="prev">Previous</button><span id="pageinfo"></span><button id="next">Next</button></div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="dtitle">Add application</h2>
+    <input type="hidden" name="id">
+    <div class="grid">
+      <div><label for="f-company">Company</label><input id="f-company" name="company" required maxlength="150"></div>
+      <div><label for="f-role">Role</label><input id="f-role" name="role" maxlength="150"></div>
+      <div><label for="f-location">Location</label><input id="f-location" name="location" maxlength="150"></div>
+      <div><label for="f-source">Source</label><select id="f-source" name="source"></select></div>
+      <div><label for="f-status">Status</label><select id="f-status" name="status"></select></div>
+      <div><label for="f-appliedOn">Applied on</label><input id="f-appliedOn" name="appliedOn" type="date"></div>
+      <div><label for="f-followUpOn">Follow up on</label><input id="f-followUpOn" name="followUpOn" type="date"></div>
+      <div><label for="f-contact">Referral or contact</label><input id="f-contact" name="contact" maxlength="150"></div>
+      <div class="full"><label for="f-link">Job link</label><input id="f-link" name="link" type="url" placeholder="https://" maxlength="500"></div>
+      <div class="full"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes" rows="3" maxlength="2000"></textarea></div>
+    </div>
+    <div class="err" id="form-err" role="alert"></div>
+    <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<script>
+const STATUS = ["WISHLIST","APPLIED","TEST","INTERVIEW","OFFER","REJECTED","GHOSTED"];
+const LABEL = {WISHLIST:"Wishlist",APPLIED:"Applied",TEST:"Test",INTERVIEW:"Interview",OFFER:"Offer",REJECTED:"Rejected",GHOSTED:"Ghosted"};
+const COLOR = {WISHLIST:"#7b8a93",APPLIED:"#3f7fbf",TEST:"#8a6fc4",INTERVIEW:"#b07a14",OFFER:"#2f9e5f",REJECTED:"#b5483f",GHOSTED:"#8a7f76"};
+const SOURCE = ["Company portal","Referral","LinkedIn","Naukri","Recruiter","Other"];
+const CLOSED = ["OFFER","REJECTED","GHOSTED"];
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().slice(0,10);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let token = null, user = null, page = 0, totalPages = 1, rows = [], stats = {}, due = [], registerMode = false;
+try { token = localStorage.getItem("jt_token"); user = JSON.parse(localStorage.getItem("jt_user") || "null"); } catch (e) {}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers["Authorization"] = "Bearer " + token;
+  if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  if (res.status === 401 && token) { logout(); throw new Error("Session expired. Please log in again."); }
+  if (!res.ok) {
+    let msg = "Request failed";
+    try { const b = await res.json(); msg = b.errors ? Object.values(b.errors).join(", ") : (b.message || msg); } catch (e) {}
+    throw new Error(msg);
+  }
+  return res;
+}
+
+function fillSelect(sel, items, labeler, first) {
+  sel.innerHTML = (first ? "<option value=''>" + first + "</option>" : "") +
+    items.map(i => "<option value='" + esc(i) + "'>" + esc(labeler ? labeler(i) : i) + "</option>").join("");
+}
+fillSelect($("fs"), STATUS, s => LABEL[s], "All statuses");
+fillSelect($("f-status"), STATUS, s => LABEL[s]);
+fillSelect($("f-source"), SOURCE);
+
+// ---------- auth ----------
+function showAuth() { $("auth").hidden = false; $("app").hidden = true; }
+function setMode(reg) {
+  registerMode = reg;
+  $("tab-login").classList.toggle("on", !reg); $("tab-register").classList.toggle("on", reg);
+  $("name-field").hidden = !reg; $("auth-submit").textContent = reg ? "Create account" : "Log in";
+  $("a-pass").autocomplete = reg ? "new-password" : "current-password"; $("auth-err").textContent = "";
+}
+$("tab-login").onclick = () => setMode(false);
+$("tab-register").onclick = () => setMode(true);
+$("auth-form").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const body = { email: $("a-email").value, password: $("a-pass").value };
+    if (registerMode) body.name = $("a-name").value;
+    const res = await api(registerMode ? "/api/auth/register" : "/api/auth/login", { method: "POST", json: body });
+    const data = await res.json();
+    token = data.token; user = { name: data.name, email: data.email };
+    try { localStorage.setItem("jt_token", token); localStorage.setItem("jt_user", JSON.stringify(user)); } catch (e) {}
+    $("a-pass").value = "";
+    start();
+  } catch (err) { $("auth-err").textContent = err.message; }
+};
+function logout() {
+  token = null; user = null;
+  try { localStorage.removeItem("jt_token"); localStorage.removeItem("jt_user"); } catch (e) {}
+  showAuth();
+}
+$("logout").onclick = logout;
+
+// ---------- data ----------
+async function refresh() {
+  const params = new URLSearchParams({ page: page, size: 20 });
+  if ($("fs").value) params.set("status", $("fs").value);
+  if ($("q").value.trim()) params.set("q", $("q").value.trim());
+  const [list, st, dueList] = await Promise.all([
+    api("/api/applications?" + params).then(r => r.json()),
+    api("/api/applications/stats").then(r => r.json()),
+    api("/api/applications/due").then(r => r.json())
+  ]);
+  rows = list.content; totalPages = Math.max(list.totalPages, 1); stats = st; due = dueList;
+  render();
+}
+
+function render() {
+  const total = STATUS.reduce((n, s) => n + (stats[s] || 0), 0);
+  $("pipeline").innerHTML = total
+    ? STATUS.filter(s => stats[s]).map(s => "<div style='flex:" + stats[s] + ";background:" + COLOR[s] + "' title='" + LABEL[s] + ": " + stats[s] + "'>" + stats[s] + "</div>").join("")
+    : "<div style='flex:1;background:var(--line);color:var(--mute)'>No applications yet</div>";
+  $("legend").innerHTML = STATUS.map(s => "<span style='--c:" + COLOR[s] + "'>" + LABEL[s] + " " + (stats[s] || 0) + "</span>").join("");
+  $("due").innerHTML = due.length
+    ? "<div class='due'><b>" + due.length + " follow-up" + (due.length > 1 ? "s" : "") + " due:</b> " + due.map(a => esc(a.company)).join(", ") + "</div>" : "";
+
+  $("rows").innerHTML = rows.map(a => {
+    const late = a.followUpOn && a.followUpOn <= today() && !CLOSED.includes(a.status);
+    const safeLink = a.link && /^https?:\/\//i.test(a.link);
+    return "<tr><td><b>" + esc(a.company) + "</b><small>" + esc(a.role) + (a.location ? " | " + esc(a.location) : "") + "</small>"
+      + (a.contact ? "<small>Contact: " + esc(a.contact) + "</small>" : "")
+      + (a.notes ? "<small>" + esc(a.notes) + "</small>" : "") + "</td>"
+      + "<td>" + esc(a.source) + "</td>"
+      + "<td><select class='st' data-id='" + a.id + "' aria-label='Status'>" + STATUS.map(s => "<option value='" + s + "'" + (s === a.status ? " selected" : "") + ">" + LABEL[s] + "</option>").join("") + "</select></td>"
+      + "<td>" + esc(a.appliedOn) + "</td>"
+      + "<td class='" + (late ? "late" : "") + "'>" + esc(a.followUpOn) + "</td>"
+      + "<td class='act'>" + (safeLink ? "<a href='" + esc(a.link) + "' target='_blank' rel='noopener noreferrer'><button type='button'>Open</button></a>" : "")
+      + "<button data-edit='" + a.id + "'>Edit</button><button data-del='" + a.id + "'>Delete</button></td></tr>";
+  }).join("");
+  $("empty").hidden = rows.length > 0;
+  $("pageinfo").textContent = "Page " + (page + 1) + " of " + totalPages;
+  $("prev").disabled = page <= 0; $("next").disabled = page + 1 >= totalPages;
+}
+
+function payload(a, over) {
+  const o = Object.assign({}, a, over || {});
+  const clean = v => (v === "" || v === undefined) ? null : v;
+  return { company: o.company, role: clean(o.role), location: clean(o.location), source: clean(o.source), status: o.status,
+           appliedOn: clean(o.appliedOn), followUpOn: clean(o.followUpOn), link: clean(o.link), contact: clean(o.contact), notes: clean(o.notes) };
+}
+
+function openForm(a) {
+  $("dtitle").textContent = a ? "Edit application" : "Add application";
+  $("form-err").textContent = "";
+  const f = $("form"); f.reset();
+  f.elements.id.value = a ? a.id : "";
+  if (a) ["company","role","location","source","status","appliedOn","followUpOn","link","contact","notes"].forEach(k => { f.elements[k].value = a[k] == null ? "" : a[k]; });
+  else { f.elements.status.value = "APPLIED"; f.elements.appliedOn.value = today(); }
+  $("dlg").showModal();
+}
+
+$("add").onclick = () => openForm(null);
+$("cancel").onclick = () => $("dlg").close();
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData($("form")));
+  const id = data.id; delete data.id;
+  try {
+    await api(id ? "/api/applications/" + id : "/api/applications", { method: id ? "PUT" : "POST", json: payload(data) });
+    $("dlg").close(); await refresh();
+  } catch (err) { $("form-err").textContent = err.message; }
+};
+$("rows").onclick = async e => {
+  const ed = e.target.dataset.edit, de = e.target.dataset.del;
+  try {
+    if (ed) openForm(rows.find(a => a.id == ed));
+    if (de && confirm("Delete this application?")) { await api("/api/applications/" + de, { method: "DELETE" }); await refresh(); }
+  } catch (err) { alert(err.message); }
+};
+$("rows").onchange = async e => {
+  if (!e.target.classList.contains("st")) return;
+  const a = rows.find(x => x.id == e.target.dataset.id);
+  try { await api("/api/applications/" + a.id, { method: "PUT", json: payload(a, { status: e.target.value }) }); await refresh(); }
+  catch (err) { alert(err.message); }
+};
+let timer;
+$("q").oninput = () => { clearTimeout(timer); timer = setTimeout(() => { page = 0; refresh().catch(() => {}); }, 250); };
+$("fs").onchange = () => { page = 0; refresh().catch(() => {}); };
+$("prev").onclick = () => { page--; refresh(); };
+$("next").onclick = () => { page++; refresh(); };
+$("export").onclick = async () => {
+  try {
+    const blob = await (await api("/api/applications/export")).blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "job-applications.csv"; a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (err) { alert(err.message); }
+};
+
+function start() {
+  $("auth").hidden = true; $("app").hidden = false;
+  $("who").textContent = user ? "Signed in as " + user.name + " (" + user.email + ")" : "";
+  page = 0;
+  refresh().catch(err => console.error(err));
+}
+if (token) start(); else showAuth();
+</script>
+</body>
+</html>
