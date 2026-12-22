@@ -2,15 +2,11 @@ package com.jobtracker.application;
 
 import com.jobtracker.user.User;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 
 import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Getter
-@Setter
 @Table(name = "job_applications", indexes = @Index(name = "idx_app_user_status", columnList = "user_id, status"))
 public class JobApplication {
 
@@ -69,4 +65,30 @@ public class JobApplication {
     void onUpdate() {
         updatedAt = Instant.now();
     }
+
+    public Long getId() { return id; }
+    public User getOwner() { return owner; }
+    public void setOwner(User owner) { this.owner = owner; }
+    public String getCompany() { return company; }
+    public void setCompany(String company) { this.company = company; }
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
+    public LocalDate getAppliedOn() { return appliedOn; }
+    public void setAppliedOn(LocalDate appliedOn) { this.appliedOn = appliedOn; }
+    public LocalDate getFollowUpOn() { return followUpOn; }
+    public void setFollowUpOn(LocalDate followUpOn) { this.followUpOn = followUpOn; }
+    public String getLink() { return link; }
+    public void setLink(String link) { this.link = link; }
+    public String getContact() { return contact; }
+    public void setContact(String contact) { this.contact = contact; }
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

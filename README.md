@@ -1,274 +1,125 @@
+# Job Tracker
 
-# Job Tracker – Smart Job Application Management System
+A multi-user job application tracker. Register, log in, and keep every application, follow-up date and referral contact in one private place. Built with Spring Boot, Spring Security (JWT), JPA and MySQL/PostgreSQL, and packaged with Docker.
 
-A secure, full-stack Job Application Tracker built with Java and Spring Boot to help job seekers organize applications, track interview progress, manage follow-ups, and monitor their job search journey in one place.
-
-<p align="center">
-  <strong>Java 21 | Spring Boot | Spring Security | JWT | MySQL | REST API</strong>
-</p>
-
----
-
-## Overview
-
-Managing multiple job applications across different companies and platforms can become difficult.
-
-Job Tracker provides a centralized platform where users can manage their job search activities, maintain application records, track application statuses, and stay organized with follow-up reminders.
-
-The application supports secure user authentication and keeps each user's job application data private.
-
-## Screenshots
-
-### Dashboard
-![Job Tracker Dashboard](docs/screenshots/01-dashboard.png)
-
-### User Authentication
-![Job Tracker Login](docs/screenshots/02-login.png)
-
-### Create Account
-![Job Tracker Registration](docs/screenshots/03-registration.png)
-
-### Add Job Application
-![Add Job Application](docs/screenshots/04-add-application.png)
-
-### Application Management
-![Application Management](docs/screenshots/05-application-management.png)
-
-### API Documentation
-![Swagger API Documentation](docs/screenshots/06-swagger.png)
-
----
+**Live demo:** _add your deployed link here_
 
 ## Features
 
-### Authentication & Security
-- User registration and login.
-- JWT-based authentication.
-- Password hashing using BCrypt.
-- Spring Security integration.
-- User-specific application data.
+- Register and log in; passwords hashed with BCrypt, stateless JWT authentication
+- Each user sees only their own data (ownership enforced in the service layer)
+- Create, read, update and delete applications with validation
+- Status pipeline: Wishlist, Applied, Test, Interview, Offer, Rejected, Ghosted
+- Search, status filter and pagination
+- "Follow-ups due" reminders and per-status statistics
+- CSV export (with CSV-injection protection)
+- Swagger UI for the API, health endpoint, global exception handling
+- Unit tests (Mockito) and integration tests (MockMvc)
 
-### Job Application Management
-- Add new job applications.
-- Update existing application details.
-- Delete application records.
-- Track company, role, location and application source.
-- Store job links, notes and referral/contact information.
+## Tech stack
 
-### Application Tracking
-Track applications through the following statuses:
-
-- Wishlist
-- Applied
-- Test
-- Interview
-- Offer
-- Rejected
-- Ghosted
-
-### Dashboard & Productivity
-- Application status statistics.
-- Visual application progress overview.
-- Search applications by company, role, location or contact.
-- Filter applications by status.
-- Pagination for application records.
-- Follow-up tracking and due reminders.
-- Export application records to CSV.
-
-### API Documentation & Monitoring
-- RESTful API architecture.
-- Interactive Swagger UI documentation.
-- Spring Boot Actuator health endpoint.
-- Request validation and error handling.
-
----
-
-## Technology Stack
-
-| Category | Technology |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot 3.3.5 |
-| Security | Spring Security 6 |
-| Authentication | JWT (JJWT 0.12.6) |
-| Persistence | Spring Data JPA |
-| ORM | Hibernate |
-| Database | MySQL 8.4 |
-| Frontend | HTML, CSS, JavaScript |
-| API | REST APIs |
-| API Documentation | Swagger / OpenAPI |
-| Build Tool | Maven |
-| Containerization | Docker, Docker Compose |
-| Testing | JUnit 5, Mockito, MockMvc |
-
----
+React, Java 21, Spring Boot 3.3, Spring Security 6, Spring Data JPA (Hibernate), JJWT, springdoc-openapi, H2 (dev/test), MySQL or PostgreSQL (prod), Maven, JUnit 5, Mockito, Docker.
 
 ## Architecture
 
-```text
-                 USER
-                   |
-                   v
-          HTML / CSS / JavaScript
-                   |
-                   v
-             REST API Layer
-                   |
-                   v
-          Spring Security + JWT
-                   |
-                   v
-             Service Layer
-                   |
-                   v
-           Spring Data JPA
-                   |
-                   v
-              MySQL DB
+```
+Browser (React)           --JSON + Bearer token-->  JwtAuthFilter
+                                                        |
+                                   Controller -> Service -> Repository -> Database
 ```
 
----
+| Package       | Responsibility                                           |
+|---------------|----------------------------------------------------------|
+| `auth`        | register / login, DTOs                                   |
+| `security`    | JWT creation and validation, request filter, principal   |
+| `application` | job application entity, repository, service, controller  |
+| `user`        | user entity and repository                               |
+| `exception`   | custom exceptions and one global `@RestControllerAdvice` |
+| `config`      | `SecurityConfig`, OpenAPI setup                          |
 
-## Getting Started
+Design notes:
+- Services always query by `id AND ownerId`, so another user's record looks like "404 not found" (no information leak).
+- Filtering uses JPA `Specification`, so optional filters are built safely and work on every database.
+- Pagination is capped (max 100 per page) and sorted by a fixed field.
 
-Follow these instructions to run the project locally.
+## Run locally
 
-### Prerequisites
-
-Make sure you have installed:
-
-- Java 21
-- Maven 3.9+
-- MySQL 8.x
-- Git
-
-### 1. Clone the Repository
+Requirements: JDK 21, Maven 3.9+.
 
 ```bash
-git clone https://github.com/aachal-vaishnav/Job-Application-Tracker
+# dev profile: in-memory H2 database, dev-only secret
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
+
+Open http://localhost:8080 (app) or http://localhost:8080/swagger-ui.html (API docs).
+
+Run the tests:
 
 ```bash
-cd job-tracker
+mvn clean verify
 ```
 
-### 2. Create MySQL Database
-
-Open MySQL Workbench and execute:
-
-```sql
-CREATE DATABASE jobtracker;
-```
-
-### 3. Configure Environment Variables
-
-Configure your database credentials and JWT secret.
-
-Example PowerShell configuration:
-
-```powershell
-$env:DB_URL="jdbc:mysql://localhost:3306/jobtracker"
-$env:DB_USERNAME="root"
-$env:DB_PASSWORD="your_mysql_password"
-$env:JWT_SECRET="your_long_random_secret_key_at_least_32_characters"
-```
-
-### 4. Run the Application
+## Run with Docker (app + MySQL)
 
 ```bash
-mvn clean install
+cp .env.example .env        # then edit the three values
+docker compose up --build
 ```
 
-```bash
-mvn spring-boot:run
-```
+Open http://localhost:8080.
 
-### 5. Access the Application
+## Configuration (environment variables)
 
-| Service | URL |
-|---|---|
-| Job Tracker | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui/index.html |
-| Health Check | http://localhost:8080/actuator/health |
+| Variable              | Purpose                                              | Required in prod |
+|-----------------------|------------------------------------------------------|------------------|
+| `JWT_SECRET`          | HMAC signing key, 32+ random characters              | Yes              |
+| `DB_URL`              | JDBC URL, e.g. `jdbc:mysql://host:3306/jobtracker` or `jdbc:postgresql://host:5432/jobtracker` | Yes |
+| `DB_USERNAME`         | database user                                        | Yes              |
+| `DB_PASSWORD`         | database password                                    | Yes              |
+| `PORT`                | HTTP port (most hosts set this for you)              | No               |
+| `JWT_EXPIRY_MINUTES`  | token lifetime, default 120                          | No               |
+| `DDL_AUTO`            | Hibernate schema mode, default `update`              | No               |
 
----
+The app refuses to start if `JWT_SECRET` is missing or shorter than 32 characters.
 
-## Docker Support
+## Deploying to a cloud host
 
-The project includes Docker configuration for containerized execution.
+Any host that can run a Dockerfile works (Render, Railway, Fly.io, a VPS). Steps are the same:
 
-Docker Compose provides:
+1. Push this repo to GitHub.
+2. Create a managed MySQL or PostgreSQL database on the host.
+3. Create a web service from the repo using the `Dockerfile`.
+4. Set the environment variables from the table above. `DB_URL` must be a **JDBC** URL; if your host shows a `postgres://user:pass@host/db` URL, convert it to `jdbc:postgresql://host:5432/db` and pass the user and password separately.
+5. Deploy, then open the service URL. Check `/actuator/health` returns `{"status":"UP"}`.
+6. Put the live link at the top of this README.
 
-- Spring Boot application container.
-- MySQL 8.4 database container.
-- Persistent MySQL storage using Docker volumes.
-- Database health checks.
-- Application startup after database health verification.
+Free plans change often and some free databases expire or sleep, so check the host's current terms before relying on one.
 
-Run using:
+## API overview
 
-```bash
-docker compose up --build -d
-```
+| Method | Path                         | Auth | Description                          |
+|--------|------------------------------|------|--------------------------------------|
+| POST   | `/api/auth/register`         | no   | create account, returns JWT          |
+| POST   | `/api/auth/login`            | no   | log in, returns JWT                  |
+| GET    | `/api/applications`          | yes  | list; params `status`, `q`, `page`, `size` |
+| POST   | `/api/applications`          | yes  | create                               |
+| GET    | `/api/applications/{id}`     | yes  | get one                              |
+| PUT    | `/api/applications/{id}`     | yes  | update                               |
+| DELETE | `/api/applications/{id}`     | yes  | delete                               |
+| GET    | `/api/applications/due`      | yes  | follow-ups due today or earlier      |
+| GET    | `/api/applications/stats`    | yes  | count per status                     |
+| GET    | `/api/applications/export`   | yes  | CSV download                         |
 
-Stop containers:
+Send the token as `Authorization: Bearer <token>`.
 
-```bash
-docker compose down
-```
+## Security notes
 
----
+- BCrypt (strength 12) password hashing; generic "invalid email or password" message on login failure.
+- JWT signed with an environment-provided secret; no secrets in the repo.
+- CSRF protection is off because the API is stateless and uses a bearer header, not cookies.
+- Input validation on every request; job links must start with http:// or https://; the UI escapes all values before rendering.
+- The browser UI keeps the token in `localStorage`. That is fine for a personal project; a hardened version would use short-lived access tokens with HttpOnly refresh cookies.
 
-## Testing
+## Possible next steps
 
-Run the automated tests using:
-
-```bash
-mvn test
-```
-
-The project includes testing support with:
-
-- JUnit 5
-- Mockito
-- Spring Security Test
-
----
-
-## Security Considerations
-
-- Passwords are hashed using BCrypt.
-- JWT is used for authenticated API access.
-- User-specific records are protected.
-- Database credentials and JWT secrets should be configured through environment variables.
-- Never commit production secrets or credentials to GitHub.
-
----
-
-## Future Enhancements
-
-- Email notifications for upcoming follow-ups.
-- Advanced analytics and application insights.
-- Resume management.
-- Interview scheduling and preparation.
-- Cloud deployment.
-- Automated job application insights.
-
----
-
-## Author
-
-**Aachal Vaishnav**
-
-Aspiring Software Engineer | Java Backend Developer
-
-Interested in building secure, scalable backend applications using Java and Spring Boot.
-
-- GitHub: https://github.com/aachal-vaishnav/
-- LinkedIn: https://www.linkedin.com/in/aachal1/
-
----
-
-<p align="center">
-  <strong>Built with Java, Spring Boot and a passion for software engineering.</strong>
-</p>
+Flyway migrations, refresh tokens, login rate limiting, email reminders for due follow-ups, Testcontainers tests against real MySQL, CI with GitHub Actions.

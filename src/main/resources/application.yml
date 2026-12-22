@@ -1,20 +1,19 @@
 spring:
   application:
     name: job-tracker
-
   datasource:
-    url: jdbc:mysql://${DB_HOST}/jobtracker
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
+    # Default: local H2 file database. In production set DB_URL / DB_USERNAME / DB_PASSWORD.
+    url: ${DB_URL:jdbc:h2:file:./data/jobtracker}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      # "update" keeps this project simple. For a real production system use Flyway migrations and "validate".
+      ddl-auto: ${DDL_AUTO:update}
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   forward-headers-strategy: framework
 
 management:
@@ -23,9 +22,8 @@ management:
       exposure:
         include: health
 
-
-   # secret: ${JWT_SECRET:}
 app:
   jwt:
+    # REQUIRED in production: a long random string (32+ characters). Never commit it.
     secret: ${JWT_SECRET:}
-    expiry-minutes: 120
+    expiry-minutes: ${JWT_EXPIRY_MINUTES:120}
