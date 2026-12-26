@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 
 const STATUSES = ['WISHLIST', 'APPLIED', 'TEST', 'INTERVIEW', 'OFFER', 'REJECTED', 'GHOSTED']
@@ -15,6 +15,15 @@ export default function App() {
 function Login({ onDone }) {
   const [isNew, setIsNew] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function tryDemo() {
+    setBusy(true)
+    try {
+      const res = await api('/auth/demo', 'POST')
+      localStorage.setItem('jt_token', res.token)
+      onDone()
+    } catch (err) { setError(err.message); setBusy(false) }
+  }
   async function submit(e) {
     e.preventDefault() // no page reload
     // FormData reads every input by its "name" attribute.
@@ -35,6 +44,8 @@ function Login({ onDone }) {
      <main className="narrow">
       <h2>{isNew ? 'Create your account' : 'Welcome back'}</h2>
       {error && <p className="error" role="alert">{error}</p>}
+      <button className="demo" disabled={busy} onClick={tryDemo}>{busy ? 'Setting up…' : '🚀 Try demo, no sign-up'}</button>
+      <p className="or">or use your account</p>
       <form onSubmit={submit}>
         {isNew && <input name="name" placeholder="Name" required />}
         <input name="email" type="email" placeholder="Email" required />
@@ -56,17 +67,27 @@ function Dashboard({ onLogout }) {
   const [editing, setEditing] = useState(null) // the job shown in the form
   const [error, setError] = useState('')
 
+  const latest = useRef(0) // number of the newest request
+
   async function load() {
+    const mine = ++latest.current
     const query = new URLSearchParams({ page: filter.page, ...(filter.q && { q: filter.q }),
       ...(filter.status && { status: filter.status }) })
     // Promise.all runs the three requests in parallel.
     const [list, s, d] = await Promise.all([
       api('/applications?' + query), api('/applications/stats'), api('/applications/due')])
+    if (mine !== latest.current) return // an older reply arrived late, so ignore it
+    // The last item on this page was deleted: go back one page.
+    if (list.content.length === 0 && filter.page > 0) return setFilter({ ...filter, page: filter.page - 1 })
     setData(list); setStats(s); setDue(d)
   }
   const run = action => action().then(() => setError('')).catch(e => setError(e.message))
   // useEffect runs again every time "filter" changes.
-  useEffect(() => { run(load) }, [filter])
+  // Waits 300 ms after the last keystroke before searching (debounce).
+  useEffect(() => {
+    const timer = setTimeout(() => run(load), 300)
+    return () => clearTimeout(timer)
+  }, [filter])
 
   const save = job => run(async () => {
     const body = { ...job, appliedOn: job.appliedOn || null, followUpOn: job.followUpOn || null }
@@ -103,6 +124,9 @@ function Dashboard({ onLogout }) {
         <div><strong>{due.length}</strong>follow-ups due</div>
       </section>
       {error && <p className="error" role="alert">{error}</p>}
+      {total > 0 && <div className="pipeline" aria-hidden="true">
+        {STATUSES.map(s => <span key={s} className={s} style={{ flex: stats[s] || 0 }} />)}
+      </div>}
       <div className="stats">
         {STATUSES.map(s => (
           <button key={s} className={`${s} ${filter.status === s ? 'on' : ''}`}
@@ -151,12 +175,19 @@ function JobForm({ job, error, onSave, onCancel }) {
     Object.entries({ ...BLANK, ...job }).map(([k, v]) => [k, v ?? ''])))
   // One handler for every field, chosen by the input's name.
   const set = e => setForm({ ...form, [e.target.name]: e.target.value })
+  const [saving, setSaving] = useState(false) // stops double clicks creating duplicates
+  async function submit(e) {
+    e.preventDefault()
+    setSaving(true)
+    await onSave(form)
+    setSaving(false)
+  }
   const field = (name, label, type = 'text') => (
     <label>{label}<input name={name} type={type} value={form[name]} onChange={set} required={name === 'company'} /></label>
   )
   return (
     <div className="overlay">
-    <form className="panel" onSubmit={e => { e.preventDefault(); onSave(form) }}>
+    <form className="panel" onSubmit={submit}>
       <h2>{job.id ? 'Edit application' : 'New application'}</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {field('company', 'Company')}{field('role', 'Role')}{field('location', 'Location')}
@@ -168,7 +199,7 @@ function JobForm({ job, error, onSave, onCancel }) {
         </select>
       </label>
       <label>Notes<textarea name="notes" value={form.notes} onChange={set} /></label>
-      <button>Save</button>
+      <button disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </form>
     </div>

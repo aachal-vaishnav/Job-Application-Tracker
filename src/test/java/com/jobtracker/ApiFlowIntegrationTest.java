@@ -47,6 +47,11 @@ class ApiFlowIntegrationTest {
     }
 
     @Test
+    void demoLoginReturnsAToken() throws Exception {
+        mvc.perform(post("/api/auth/demo")).andExpect(status().isCreated());
+    }
+
+    @Test
     void duplicateEmailIsRejected() throws Exception {
         String email = uniqueEmail();
         register(email);

@@ -2,12 +2,11 @@
 
 A multi-user job application tracker. Register, log in, and keep every application, follow-up date and referral contact in one private place. Built with Spring Boot, Spring Security (JWT), JPA and MySQL/PostgreSQL, and packaged with Docker.
 
-**Live demo:** https://job-application-tracker-bxex.onrender.com
-
-> Free hosting: the first load after a period of inactivity can take about a minute.
+**Live demo:** https://job-application-tracker-bxex.onrender.com/
 
 ## Features
 
+- One-click demo: a temporary account with sample applications (no sign-up)
 - Register and log in; passwords hashed with BCrypt, stateless JWT authentication
 - Each user sees only their own data (ownership enforced in the service layer)
 - Create, read, update and delete applications with validation
@@ -24,73 +23,10 @@ React, Java 21, Spring Boot 3.3, Spring Security 6, Spring Data JPA (Hibernate),
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    U[User] --> R[React UI]
-    subgraph Render["Render: one Docker container"]
-        R -->|JSON + Bearer token| F[JwtAuthFilter]
-        F --> C[Controllers]
-        C --> S[Services]
-        S --> Repo[JPA Repositories]
-    end
-    Repo --> DB[(TiDB Cloud, MySQL-compatible)]
 ```
-
-Spring Boot serves both the built React files and the REST API, so they share one address.
-
-## Data flow
-
-### Register / log in
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant A as AuthController and AuthService
-    participant D as Database
-    B->>A: POST /api/auth/register or /login
-    A->>D: find or save user (BCrypt hash)
-    D-->>A: user
-    A-->>B: signed JWT
-    B->>B: keep token in localStorage
-```
-
-### Add an application
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant F as JwtAuthFilter
-    participant S as Controller and Service
-    participant D as Database
-    B->>F: POST /api/applications + token
-    F->>F: verify signature and expiry
-    F->>D: load user by email
-    F->>S: authenticated user
-    S->>S: validate input
-    S->>D: save with owner id
-    S-->>B: saved application (JSON)
-```
-
-## Database design
-
-```mermaid
-erDiagram
-    users ||--o{ job_applications : owns
-    users {
-        bigint id PK
-        string email UK
-        string name
-        string password_hash
-    }
-    job_applications {
-        bigint id PK
-        bigint user_id FK
-        string company
-        string job_role
-        string status
-        date applied_on
-        date follow_up_on
-    }
+Browser (React)           --JSON + Bearer token-->  JwtAuthFilter
+                                                        |
+                                   Controller -> Service -> Repository -> Database
 ```
 
 | Package       | Responsibility                                           |
@@ -116,15 +52,7 @@ Requirements: JDK 21, Maven 3.9+.
 mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
-In a second terminal, start the React UI and open http://localhost:5173:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-API docs: http://localhost:8080/swagger-ui.html
+Open http://localhost:8080 (app) or http://localhost:8080/swagger-ui.html (API docs).
 
 Run the tests:
 
@@ -185,10 +113,6 @@ Free plans change often and some free databases expire or sleep, so check the ho
 
 Send the token as `Authorization: Bearer <token>`.
 
-## Continuous integration
-
-GitHub Actions runs `mvn verify` on every push and pull request.
-
 ## Security notes
 
 - BCrypt (strength 12) password hashing; generic "invalid email or password" message on login failure.
@@ -199,4 +123,4 @@ GitHub Actions runs `mvn verify` on every push and pull request.
 
 ## Possible next steps
 
-Flyway migrations, refresh tokens, login rate limiting, email reminders for due follow-ups, Testcontainers tests against real MySQL.
+Flyway migrations, refresh tokens, login rate limiting, email reminders for due follow-ups, Testcontainers tests against real MySQL, CI with GitHub Actions.

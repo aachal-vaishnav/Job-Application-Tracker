@@ -20,6 +20,12 @@ public class AuthController {
         return authService.register(request);
     }
 
+    @PostMapping("/demo")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse demo() {
+        return authService.demo();
+    }
+
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);

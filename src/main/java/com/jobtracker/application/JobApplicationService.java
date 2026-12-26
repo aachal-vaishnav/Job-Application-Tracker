@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,7 +66,7 @@ public class JobApplicationService {
     }
 
     public List<JobApplicationResponse> dueFollowUps(Long userId) {
-        return repo.findByOwnerIdAndFollowUpOnLessThanEqualAndStatusNotIn(userId, LocalDate.now(), CLOSED)
+        return repo.findByOwnerIdAndFollowUpOnLessThanEqualAndStatusNotIn(userId, LocalDate.now(ZoneId.of("Asia/Kolkata")), CLOSED)
                 .stream().map(JobApplicationResponse::from).toList();
     }
 
